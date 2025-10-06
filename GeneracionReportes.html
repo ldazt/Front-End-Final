@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Generación de reportes</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root{--bg:#071021;--card:#081428;--muted:#9aa6b2;--accent:#60a5fa}
+      *{box-sizing:border-box}
+      body{
+        font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+        background: linear-gradient(180deg,#061025 0%,var(--bg) 100%);
+        color:#e8f0fb;min-height:100vh;padding:2rem;display:flex;align-items:center;justify-content:center
+      }
+      .wrap{width:100%;max-width:1100px}
+      .nav-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+      .brand{display:flex;align-items:center;gap:.75rem}
+      .brand .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#34d399);display:flex;align-items:center;justify-content:center;color:#04263b;font-weight:700}
+      .card-report{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:14px;padding:1.25rem;border:1px solid rgba(255,255,255,0.04);box-shadow:0 14px 40px rgba(2,6,23,0.6)}
+      .controls{display:flex;gap:1rem;flex-wrap:wrap}
+      .form-control{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit}
+      .btn-generate{background:linear-gradient(90deg,var(--accent),#34d399);border:none;color:#04263b;font-weight:700}
+      .visual{margin-top:1rem;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));padding:1rem;border-radius:12px;min-height:180px;border:1px solid rgba(255,255,255,0.03)}
+      table{color:inherit}
+      .muted{color:var(--muted)}
+      .actions{display:flex;gap:.5rem}
+      @media (max-width:640px){.controls{flex-direction:column}}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="nav-top">
+        <div class="brand">
+          <div class="logo">R</div>
+          <div>
+            <div style="font-weight:700">Generación de reportes</div>
+            <div class="muted small">Resumen y exportación de datos</div>
+          </div>
+        </div>
+        <div class="muted">Mi cuenta · <a href="PanelInicioPagina.html" class="text-info text-decoration-underline">Volver</a></div>
+      </div>
+      <div class="card-report">
+        <form id="reportForm">
+          <div class="controls mb-2">
+            <input id="fechaInicio" type="date" class="form-control" required>
+            <input id="fechaFin" type="date" class="form-control" required>
+            <select id="tipoReporte" class="form-control" required>
+              <option value="">Selecciona tipo de reporte</option>
+              <option value="ventas">Ventas</option>
+              <option value="anulacion">Anulación de compra</option>
+            </select>
+            <div class="actions">
+              <button type="submit" class="btn btn-generate"> <i class="bi bi-file-earmark-bar-graph me-1"></i> GENERAR</button>
+              <button id="exportCsv" type="button" class="btn btn-outline-light" style="display:none"><i class="bi bi-download me-1"></i> Exportar CSV</button>
+            </div>
+          </div>
+        </form>
+        <div class="visual" id="visualizacion">
+          <div class="text-center muted" id="placeholder">Selecciona fechas y tipo de reporte, luego pulsa GENERAR.</div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;text-align:center;color:var(--muted);font-size:.9rem">Tienda Aroma y Cafe</div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const reportForm = document.getElementById('reportForm');
+      const tipoReporte = document.getElementById('tipoReporte');
+      const fechaInicio = document.getElementById('fechaInicio');
+      const fechaFin = document.getElementById('fechaFin');
+      const visual = document.getElementById('visualizacion');
+      const placeholder = document.getElementById('placeholder');
+      const exportCsvBtn = document.getElementById('exportCsv');
+      tipoReporte.addEventListener('change', ()=>{
+        if(tipoReporte.value === 'anulacion'){
+          window.location.href = 'AnulacionDeCompra.html';
+        }
+      });
+
+      function formatMoney(n){ return '$' + n.toFixed(2); }
+      function generarDatosEjemplo(tipo, inicio, fin){
+        const a = new Date(inicio);
+        const b = new Date(fin);
+        const dias = Math.max(0, Math.floor((b - a) / (1000*60*60*24)) + 1);
+        const out = [];
+        for(let i=0;i<dias;i++){
+          const d = new Date(a); d.setDate(a.getDate()+i);
+          const ventas = Math.round((Math.random()*200 + 20) * 100) / 100;
+          const cant = Math.floor(Math.random()*10)+1;
+          out.push({fecha: d.toISOString().slice(0,10), ventas, cantidad: cant, tipo});
+        }
+        return out;
+      }
+
+      function renderTabla(rows){
+        if(!rows || rows.length===0){ visual.innerHTML = '<div class="muted text-center">No hay datos para las fechas seleccionadas.</div>'; exportCsvBtn.style.display='none'; return; }
+        let total = 0; let totalCant = 0;
+        const table = document.createElement('table');
+        table.className = 'table table-sm table-borderless';
+        table.innerHTML = `
+          <thead>
+            <tr class="muted"><th>Fecha</th><th class="text-end">Ventas</th><th class="text-end">Cantidad</th></tr>
+          </thead>
+          <tbody></tbody>
+        `;
+        const tbody = table.querySelector('tbody');
+        rows.forEach(r=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = `<td>${r.fecha}</td><td class="text-end">${formatMoney(r.ventas)}</td><td class="text-end">${r.cantidad}</td>`;
+          tbody.appendChild(tr);
+          total += r.ventas; totalCant += r.cantidad;
+        });
+
+        const foot = document.createElement('div');
+        foot.className = 'd-flex justify-content-between align-items-center mt-3';
+        foot.innerHTML = `<div class="muted">Filas: ${rows.length}</div><div style="font-weight:700">Total: ${formatMoney(total)} · Cantidad: ${totalCant}</div>`;
+        visual.innerHTML = '';
+        visual.appendChild(table);
+        visual.appendChild(foot);
+        exportCsvBtn.style.display = 'inline-block';
+      }
+
+      function exportToCsv(filename, rows){
+        if(!rows || rows.length===0) return;
+        const headers = Object.keys(rows[0]);
+        const csv = [headers.join(',')].concat(rows.map(r=>headers.map(h=>`"${String(r[h]).replace(/"/g,'""')}"`).join(','))).join('\n');
+        const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+      }
+
+      let lastRows = [];
+      reportForm.addEventListener('submit', (e)=>{
+        e.preventDefault();
+        const inicio = fechaInicio.value; const fin = fechaFin.value; const tipo = tipoReporte.value;
+        if(!inicio || !fin){ visual.innerHTML = '<div class="muted text-center">Selecciona ambas fechas.</div>'; return; }
+        if(new Date(inicio) > new Date(fin)){ visual.innerHTML = '<div class="muted text-center">La fecha inicio debe ser anterior o igual a la fecha fin.</div>'; return; }
+        if(!tipo){ visual.innerHTML = '<div class="muted text-center">Selecciona el tipo de reporte.</div>'; return; }
+        lastRows = generarDatosEjemplo(tipo, inicio, fin);
+        renderTabla(lastRows);
+      });
+
+      exportCsvBtn.addEventListener('click', ()=>{
+        exportToCsv('reporte.csv', lastRows);
+      });
+    </script>
+  </body>
+</html>

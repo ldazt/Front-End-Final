@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Confirmar entrega — Tienda Demo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#071021;--card:#081428;--muted:#9aa6b2;--accent:#60a5fa}
+    *{box-sizing:border-box}
+    body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial;background:linear-gradient(180deg,#061025 0%,var(--bg) 100%);color:#e8f0fb;min-height:100vh;padding:2rem}
+    .wrap{max-width:980px;margin:0 auto}
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem}
+    .brand{display:flex;align-items:center;gap:.75rem}
+    .brand .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#34d399);display:flex;align-items:center;justify-content:center;color:#04263b;font-weight:700}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:12px;padding:1rem;border:1px solid rgba(255,255,255,0.04);box-shadow:0 14px 40px rgba(2,6,23,0.6)}
+    .layout{display:grid;grid-template-columns:1fr 340px;gap:1rem}
+    .productos-list{max-height:360px;overflow:auto;padding-right:.5rem}
+    .item-row{display:flex;align-items:center;gap:.75rem;padding:.6rem;border-radius:8px;border:1px solid rgba(255,255,255,0.02);background:rgba(255,255,255,0.01);margin-bottom:.5rem}
+    .item-thumb{width:54px;height:54px;border-radius:8px;background:#0b1220;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+    .muted{color:var(--muted)}
+    .total-amount{font-weight:800;font-size:1.25rem;color:var(--accent)}
+    .btn-primary-confirm{background:linear-gradient(90deg,var(--accent),#34d399);border:none;color:#04263b;font-weight:700}
+    @media (max-width:900px){ .layout{grid-template-columns:1fr} .productos-list{max-height:none} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">TF</div>
+        <div>
+          <div style="font-weight:700">Confirmar entrega</div>
+          <div class="muted small">Verifica tu pedido antes de finalizar</div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="PanelInicioPagina.html" class="btn btn-outline-light btn-sm"><i class="bi bi-arrow-left"></i> Volver</a>
+        <a href="GeneracionReportes.html" class="btn btn-outline-info btn-sm">Reportes</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="layout">
+        <div>
+          <div style="font-weight:700;margin-bottom:.5rem">Productos</div>
+          <div id="productosEntrega" class="productos-list"></div>
+        </div>
+        <aside>
+          <div style="font-weight:700;margin-bottom:.5rem">Resumen</div>
+          <div id="entregaResumen" class="card p-3"></div>
+          <div class="d-grid mt-3">
+            <button id="finalizarBtn" class="btn btn-primary-confirm btn-lg">Finalizar pedido</button>
+            <button id="seguirComprandoBtn" class="btn btn-outline-light mt-2">Seguir comprando</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+    <div style="margin-top:1rem;text-align:center;color:var(--muted);font-size:.9rem">Tienda Aroma y Cafe</div>
+  </div>
+  <div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white">
+        <div class="modal-header border-0">
+          <h5 class="modal-title">Confirmar pedido</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="muted">¿Deseas finalizar y confirmar tu pedido? Esta acción no se puede deshacer.</p>
+          <div id="modalSummary" class="small muted"></div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+          <button id="confirmFinalize" type="button" class="btn btn-primary-confirm">Sí, finalizar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    function cargarEntregaData(){ try{ return JSON.parse(localStorage.getItem('entregaData') || 'null'); }catch(e){ return null; } }
+    function formatMoney(n){ return '$' + Number(n).toFixed(0); }
+    function mostrarProductosEntrega(){
+      const data = cargarEntregaData();
+      const cont = document.getElementById('productosEntrega');
+      const resumen = document.getElementById('entregaResumen');
+      if(!data){
+        cont.innerHTML = '<div class="muted">No hay datos de entrega. Regresa a Generar pedido.</div>';
+        resumen.innerHTML = '';
+        return;
+      }
+
+      cont.innerHTML = '';
+      data.items.forEach(it=>{
+        const div = document.createElement('div'); div.className = 'item-row';
+        div.innerHTML = `
+          <div class="item-thumb">Img</div>
+          <div style="flex:1">
+            <div style="font-weight:600">${it.nombre}</div>
+            <div class="muted small">${formatMoney(it.precio)} x ${it.cantidad}</div>
+          </div>
+          <div style="font-weight:700">${formatMoney((Number(it.precio)||0) * (Number(it.cantidad)||1))}</div>
+        `;
+        cont.appendChild(div);
+      });
+
+      resumen.innerHTML = `
+        <div class="muted small">Dirección</div>
+        <div style="margin-bottom:.5rem">${data.direccion}</div>
+        <div class="muted small">Método de pago</div>
+        <div style="margin-bottom:.5rem">${data.pago}</div>
+        <div class="muted small">Subtotal</div>
+        <div>${formatMoney(data.subtotal)}</div>
+        <div class="muted small">Descuento</div>
+        <div>-${formatMoney(data.discount)}</div>
+        <div class="muted small">Envío</div>
+        <div>${data.shipping === 0 ? '<strong>Gratis</strong>' : formatMoney(data.shipping)}</div>
+        <div style="margin-top:.6rem" class="d-flex justify-content-between align-items-center">
+          <div class="muted">Total</div>
+          <div class="total-amount">${formatMoney(data.total)}</div>
+        </div>
+      `;
+    }
+
+    document.getElementById('seguirComprandoBtn').addEventListener('click', ()=>{
+      window.location.href = 'PanelInicioPagina.html';
+    });
+
+    const confirmModal = new bootstrap.Modal(document.getElementById('confirmModal'));
+    document.getElementById('finalizarBtn').addEventListener('click', ()=>{
+      const data = cargarEntregaData();
+      if(!data){ alert('No hay pedido para finalizar.'); return; }
+      const modalSummary = document.getElementById('modalSummary');
+      modalSummary.innerHTML = `Total: <strong>${formatMoney(data.total)}</strong> — ${data.items.length} item(s)`;
+      confirmModal.show();
+    });
+
+    document.getElementById('confirmFinalize').addEventListener('click', ()=>{
+      const data = cargarEntregaData();
+      if(!data){ confirmModal.hide(); alert('No hay datos de pedido.'); return; }
+      const guardados = JSON.parse(localStorage.getItem('pedidos') || '[]');
+      guardados.push(Object.assign({ id: Date.now(), confirmado: true }, data));
+      localStorage.setItem('pedidos', JSON.stringify(guardados));
+      localStorage.removeItem('entregaData');
+      localStorage.removeItem('carrito_v1');
+      localStorage.removeItem('selectedProducto');
+      confirmModal.hide();
+      setTimeout(()=>{ alert('Pedido finalizado correctamente. Gracias por tu compra.'); window.location.href = 'PanelInicioPagina.html'; }, 200);
+    });
+
+    mostrarProductosEntrega();
+  </script>
+</body>
+</html>

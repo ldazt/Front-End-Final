@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Promociones Personalizadas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root{--bg:#071021;--card:#081428;--muted:#9aa6b2;--accent:#60a5fa}
+      *{box-sizing:border-box}
+      body{font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial; background: linear-gradient(180deg,#061025 0%,var(--bg) 100%); color:#e8f0fb;min-height:100vh;padding:2rem}
+      .wrap{max-width:920px;margin:0 auto}
+      .nav-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+      .brand{display:flex;align-items:center;gap:.75rem}
+      .brand .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#34d399);display:flex;align-items:center;justify-content:center;color:#04263b;font-weight:700}
+      .card-promo{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:12px;padding:1rem;border:1px solid rgba(255,255,255,0.04);box-shadow:0 14px 40px rgba(2,6,23,0.6)}
+      .promo-list{display:flex;flex-direction:column;gap:.75rem}
+      .promo-item{display:flex;align-items:center;justify-content:space-between;padding:.75rem;border-radius:10px;background:linear-gradient(180deg, rgba(0,0,0,0.15), rgba(0,0,0,0.06));border:1px solid rgba(255,255,255,0.02)}
+      .promo-title{font-weight:700}
+      .muted{color:var(--muted)}
+      .btn-apply{background:linear-gradient(90deg,var(--accent),#34d399);border:none;color:#04263b;font-weight:700}
+      .status-applied{background:#052e21;color:#9ff3d6;padding:.25rem .5rem;border-radius:6px;font-weight:600}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="nav-top">
+        <div class="brand">
+          <div class="logo">P</div>
+          <div>
+            <div style="font-weight:700">Promociones Personalizadas</div>
+            <div class="muted small">Ofertas adaptadas a tu historial</div>
+          </div>
+        </div>
+        <div class="muted">Mi cuenta · <a href="PanelInicioPagina.html" class="text-info text-decoration-underline">Volver al catálogo</a></div>
+      </div>
+      <div class="card-promo">
+        <div id="promoMsg" style="margin-bottom:.5rem"></div>
+        <div class="promo-list" id="promoList">
+        </div>
+      </div>
+      <div style="margin-top:1rem;text-align:center;color:var(--muted);font-size:.9rem">Tienda Aroma y Cafe</div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      const promos = [
+        {id: 'p1', title: '20% descuento en productos seleccionados', desc: 'Aplica 20% sobre items seleccionados en tu carrito.'},
+        {id: 'p2', title: 'Envío gratis', desc: 'Envío gratis en pedidos superiores a $20000.'},
+        {id: 'p3', title: '2x1 en bebidas', desc: 'Compra 2 bebidas y paga 1.'}
+      ];
+
+      const promoList = document.getElementById('promoList');
+      function cargarAplicadas(){
+        try{ return JSON.parse(localStorage.getItem('promosAplicadas')||'[]'); }catch(e){ return []; }
+      }
+
+      function guardarAplicadas(arr){ try{ localStorage.setItem('promosAplicadas', JSON.stringify(arr)); }catch(e){} }
+      function showMessage(text, type='info'){
+        const msg = document.getElementById('promoMsg');
+        msg.innerHTML = `<div class="alert ${type==='error'? 'alert-danger':'alert-success'}" role="alert" style="padding:.45rem; margin:0">${text}</div>`;
+        setTimeout(()=>{ msg.innerHTML = ''; }, 2200);
+      }
+
+      function renderPromos(){
+        const aplicadas = cargarAplicadas();
+        promoList.innerHTML = '';
+        promos.forEach(p=>{
+          const div = document.createElement('div');
+          div.className = 'promo-item';
+          const applied = aplicadas.includes(p.id);
+          div.innerHTML = `
+            <div>
+              <div class="promo-title">${p.title}</div>
+              <div class="muted small">${p.desc}</div>
+            </div>
+            <div class="text-end">
+              ${applied ? '<div class="status-applied">Aplicada</div>' : ''}
+              <div style="margin-top:6px">
+                ${applied ? `<button class="btn btn-sm btn-outline-light btn-quit" data-id="${p.id}"><i class="bi bi-x-circle me-1"></i>Quitar</button>` : `<button class="btn btn-sm btn-apply" data-id="${p.id}"><i class="bi bi-tag-fill me-1"></i>Aplicar</button>`}
+              </div>
+            </div>
+          `;
+          promoList.appendChild(div);
+        });
+        promoList.querySelectorAll('.btn-apply').forEach(btn=> btn.addEventListener('click', (e)=>{
+          const id = btn.getAttribute('data-id'); aplicarPromo(id);
+        }));
+        promoList.querySelectorAll('.btn-quit').forEach(btn=> btn.addEventListener('click', (e)=>{
+          const id = btn.getAttribute('data-id'); quitarPromo(id);
+        }));
+      }
+
+      function aplicarPromo(id){
+        const arr = cargarAplicadas();
+        if(!arr.includes(id)) arr.push(id);
+        guardarAplicadas(arr);
+        renderPromos();
+      }
+
+      function quitarPromo(id){
+        const arr = cargarAplicadas().filter(x=>x!==id);
+        guardarAplicadas(arr);
+        showMessage('Promoción anulada');
+        renderPromos();
+      }
+
+      renderPromos();
+    </script>
+  </body>
+</html>
